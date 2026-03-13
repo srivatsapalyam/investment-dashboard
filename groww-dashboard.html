@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groww — Invest in Stocks & Mutual Funds</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f5f5f5;
+  --white: #ffffff;
+  --surface: #ffffff;
+  --border: #e8e8e8;
+  --border2: #f0f0f0;
+  --groww: #5367ff;
+  --groww-light: #eef0ff;
+  --groww-dark: #3d50d4;
+  --green: #00b386;
+  --green-light: #e6f7f3;
+  --red: #e74c3c;
+  --red-light: #fdf0ef;
+  --orange: #f5921e;
+  --orange-light: #fff4e6;
+  --text: #1a1a2e;
+  --text-muted: #7a7a8c;
+  --text-light: #b0b0c0;
+  --yellow: #ffc107;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Plus Jakarta Sans',sans-serif; font-size:14px; min-height:100vh; }
+
+/* LAYOUT */
+.layout { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+
+/* SIDEBAR */
+.sidebar { background:var(--white); border-right:1px solid var(--border); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; overflow-y:auto; }
+.sidebar-logo { padding:24px 20px 20px; border-bottom:1px solid var(--border2); display:flex; align-items:center; gap:10px; }
+.logo-icon { width:36px; height:36px; background:var(--groww); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:16px; }
+.logo-text { font-size:20px; font-weight:700; color:var(--groww); letter-spacing:-0.5px; }
+
+.nav { padding:16px 12px; flex:1; }
+.nav-group { margin-bottom:4px; }
+.nav-group-label { font-size:10px; font-weight:600; color:var(--text-light); text-transform:uppercase; letter-spacing:0.12em; padding:8px 10px 4px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; font-size:13px; font-weight:500; color:var(--text-muted); cursor:pointer; transition:all 0.15s; user-select:none; margin-bottom:2px; }
+.nav-item:hover { background:var(--bg); color:var(--text); }
+.nav-item.active { background:var(--groww-light); color:var(--groww); font-weight:600; }
+.nav-icon { font-size:16px; width:20px; text-align:center; }
+.nav-badge { margin-left:auto; background:var(--groww); color:#fff; font-size:9px; font-weight:700; padding:2px 6px; border-radius:10px; font-family:'JetBrains Mono',monospace; }
+
+.sidebar-footer { padding:16px; border-top:1px solid var(--border2); }
+.profile-card { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; background:var(--bg); cursor:pointer; }
+.profile-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#5367ff,#8b5cf6); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:600; font-size:13px; flex-shrink:0; }
+.profile-name { font-size:13px; font-weight:600; color:var(--text); }
+.profile-pan { font-size:10px; color:var(--text-muted); font-family:'JetBrains Mono',monospace; }
+
+/* MAIN */
+.main { overflow-y:auto; }
+
+/* TOPBAR */
+.topbar { background:var(--white); border-bottom:1px solid var(--border); padding:0 32px; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.search-bar { display:flex; align-items:center; gap:10px; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:8px 14px; width:320px; }
+.search-bar input { background:none; border:none; outline:none; font-family:inherit; font-size:13px; color:var(--text); width:100%; }
+.search-bar input::placeholder { color:var(--text-light); }
+.search-icon { color:var(--text-light); font-size:14px; }
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.topbar-btn { padding:7px 16px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; transition:all 0.15s; font-family:inherit; border:none; }
+.btn-outline { background:transparent; border:1.5px solid var(--groww); color:var(--groww); }
+.btn-outline:hover { background:var(--groww-light); }
+.btn-primary { background:var(--groww); color:#fff; }
+.btn-primary:hover { background:var(--groww-dark); }
+.notif-btn { width:36px; height:36px; border-radius:50%; border:1px solid var(--border); background:var(--white); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; position:relative; }
+.notif-dot { width:8px; height:8px; background:var(--red); border-radius:50%; position:absolute; top:6px; right:6px; border:2px solid #fff; }
+
+/* PAGE */
+.page { display:none; padding:28px 32px; animation:fadeIn 0.3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* DASHBOARD PAGE */
+.welcome-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+.welcome-bar h2 { font-size:22px; font-weight:700; color:var(--text); }
+.welcome-bar p { font-size:13px; color:var(--text-muted); margin-top:2px; }
+.market-status { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--green); background:var(--green-light); padding:6px 12px; border-radius:20px; }
+.status-dot { width:6px; height:6px; background:var(--green); border-radius:50%; animation:blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* Portfolio summary card */
+.portfolio-summary { background:linear-gradient(135deg,#5367ff 0%,#7c3aed 100%); border-radius:16px; padding:28px; color:#fff; margin-bottom:20px; position:relative; overflow:hidden; }
+.portfolio-summary::before { content:''; position:absolute; top:-40px; right:-40px; width:200px; height:200px; background:rgba(255,255,255,0.06); border-radius:50%; }
+.portfolio-summary::after { content:''; position:absolute; bottom:-60px; right:80px; width:140px; height:140px; background:rgba(255,255,255,0.04); border-radius:50%; }
+.ps-label { font-size:12px; opacity:0.8; font-weight:500; margin-bottom:6px; }
+.ps-value { font-size:36px; font-weight:700; letter-spacing:-1px; margin-bottom:4px; font-family:'JetBrains Mono',monospace; }
+.ps-change { font-size:13px; opacity:0.9; }
+.ps-change .up { color:#6effc8; font-weight:600; }
+.ps-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; margin-top:24px; padding-top:20px; border-top:1px solid rgba(255,255,255,0.15); position:relative; z-index:1; }
+.ps-stat-label { font-size:11px; opacity:0.7; margin-bottom:4px; }
+.ps-stat-val { font-size:16px; font-weight:600; font-family:'JetBrains Mono',monospace; }
+
+/* Market indices */
+.indices-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+.index-card { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:16px; cursor:pointer; transition:all 0.2s; }
+.index-card:hover { box-shadow:0 4px 20px rgba(83,103,255,0.1); border-color:var(--groww); }
+.index-name { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; }
+.index-value { font-size:20px; font-weight:700; color:var(--text); font-family:'JetBrains Mono',monospace; margin-bottom:4px; }
+.index-change { font-size:12px; font-weight:600; font-family:'JetBrains Mono',monospace; }
+.index-change.up { color:var(--green); }
+.index-change.down { color:var(--red); }
+.index-mini-chart { height:36px; margin-top:8px; }
+
+/* Two col */
+.two-col { display:grid; grid-template-columns:1fr 340px; gap:16px; margin-bottom:16px; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+
+/* Cards */
+.card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:20px; }
+.card-title { font-size:15px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.card-sub { font-size:11px; color:var(--text-muted); }
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.view-all { font-size:12px; color:var(--groww); font-weight:600; cursor:pointer; }
+
+/* Holdings list */
+.holding-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border2); }
+.holding-row:last-child { border-bottom:none; }
+.holding-logo { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0; }
+.holding-info { flex:1; min-width:0; }
+.holding-name { font-size:13px; font-weight:600; color:var(--text); }
+.holding-qty { font-size:11px; color:var(--text-muted); margin-top:1px; }
+.holding-right { text-align:right; }
+.holding-value { font-size:13px; font-weight:600; color:var(--text); font-family:'JetBrains Mono',monospace; }
+.holding-pnl { font-size:11px; font-weight:600; font-family:'JetBrains Mono',monospace; }
+.holding-pnl.up { color:var(--green); }
+.holding-pnl.down { color:var(--red); }
+
+/* Pill tags */
+.pill { display:inline-flex; align-items:center; font-size:10px; font-weight:600; padding:3px 8px; border-radius:6px; }
+.pill-green { background:var(--green-light); color:var(--green); }
+.pill-red { background:var(--red-light); color:var(--red); }
+.pill-blue { background:var(--groww-light); color:var(--groww); }
+.pill-orange { background:var(--orange-light); color:var(--orange); }
+
+/* Mutual fund cards */
+.mf-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border2); }
+.mf-row:last-child { border-bottom:none; }
+.mf-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+.mf-name { font-size:12px; font-weight:600; color:var(--text); line-height:1.4; }
+.mf-cat { font-size:10px; color:var(--text-muted); }
+.mf-returns { text-align:right; }
+.mf-return-val { font-size:13px; font-weight:700; color:var(--green); font-family:'JetBrains Mono',monospace; }
+.mf-return-label { font-size:10px; color:var(--text-muted); }
+
+/* Quick actions */
+.quick-actions { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:20px; }
+.qa-btn { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:16px 10px; text-align:center; cursor:pointer; transition:all 0.15s; }
+.qa-btn:hover { border-color:var(--groww); box-shadow:0 4px 16px rgba(83,103,255,0.1); }
+.qa-icon { font-size:22px; margin-bottom:8px; }
+.qa-label { font-size:11px; font-weight:600; color:var(--text-muted); }
+
+/* Stocks page */
+.stocks-filter { display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+.filter-btn { padding:7px 14px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer; border:1.5px solid var(--border); background:var(--white); color:var(--text-muted); font-family:inherit; transition:all 0.15s; }
+.filter-btn.active, .filter-btn:hover { border-color:var(--groww); background:var(--groww-light); color:var(--groww); }
+
+.stock-table { width:100%; border-collapse:collapse; }
+.stock-table th { font-size:11px; font-weight:600; color:var(--text-muted); text-align:left; padding:0 12px 12px; border-bottom:2px solid var(--border); text-transform:uppercase; letter-spacing:0.05em; }
+.stock-table th:last-child, .stock-table td:last-child { text-align:right; }
+.stock-table td { padding:14px 12px; border-bottom:1px solid var(--border2); font-size:13px; color:var(--text); }
+.stock-table tr:hover td { background:#fafafa; }
+.stock-table tr:last-child td { border-bottom:none; }
+.stock-sym { font-weight:700; color:var(--text); font-size:13px; }
+.stock-name-sm { font-size:11px; color:var(--text-muted); margin-top:1px; }
+.mono { font-family:'JetBrains Mono',monospace; }
+.chg-up { color:var(--green); font-weight:600; font-family:'JetBrains Mono',monospace; font-size:12px; }
+.chg-down { color:var(--red); font-weight:600; font-family:'JetBrains Mono',monospace; font-size:12px; }
+.add-btn { padding:5px 14px; border-radius:6px; font-size:11px; font-weight:600; border:1.5px solid var(--groww); color:var(--groww); background:transparent; cursor:pointer; font-family:inherit; transition:all 0.15s; }
+.add-btn:hover { background:var(--groww); color:#fff; }
+
+/* SIP / Mutual Funds page */
+.mf-card-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
+.mf-big-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:20px; cursor:pointer; transition:all 0.2s; }
+.mf-big-card:hover { box-shadow:0 4px 20px rgba(0,0,0,0.08); border-color:var(--groww); }
+.mf-badge { display:inline-block; font-size:9px; font-weight:700; padding:3px 8px; border-radius:6px; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px; }
+.mf-big-name { font-size:13px; font-weight:700; color:var(--text); margin-bottom:4px; line-height:1.4; }
+.mf-big-house { font-size:11px; color:var(--text-muted); margin-bottom:12px; }
+.mf-return-row { display:flex; justify-content:space-between; }
+.mf-ret-item { text-align:center; }
+.mf-ret-pct { font-size:15px; font-weight:700; color:var(--green); font-family:'JetBrains Mono',monospace; }
+.mf-ret-period { font-size:10px; color:var(--text-muted); margin-top:2px; }
+.mf-divider { width:1px; background:var(--border); }
+.risk-bar { height:4px; border-radius:2px; background:var(--border); margin-top:12px; overflow:hidden; }
+.risk-fill { height:100%; border-radius:2px; }
+
+/* SIP calculator */
+.sip-calc { background:linear-gradient(135deg,#00b386,#00917a); border-radius:14px; padding:24px; color:#fff; margin-bottom:20px; }
+.sip-calc h3 { font-size:16px; font-weight:700; margin-bottom:4px; }
+.sip-calc p { font-size:12px; opacity:0.8; margin-bottom:20px; }
+.sip-row { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:16px; }
+.sip-field label { display:block; font-size:10px; opacity:0.8; margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; }
+.sip-field input { width:100%; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25); border-radius:8px; padding:10px 12px; color:#fff; font-family:inherit; font-size:14px; font-weight:600; outline:none; }
+.sip-field input::placeholder { opacity:0.6; }
+.sip-result { background:rgba(255,255,255,0.15); border-radius:10px; padding:16px 20px; margin-top:16px; display:flex; gap:32px; }
+.sip-res-item label { font-size:10px; opacity:0.7; display:block; margin-bottom:4px; }
+.sip-res-item .val { font-size:20px; font-weight:700; font-family:'JetBrains Mono',monospace; }
+
+/* IPO page */
+.ipo-card { background:var(--white); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:12px; display:flex; align-items:center; gap:16px; }
+.ipo-logo { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; flex-shrink:0; }
+.ipo-info { flex:1; }
+.ipo-name { font-size:14px; font-weight:700; color:var(--text); }
+.ipo-dates { font-size:11px; color:var(--text-muted); margin-top:2px; }
+.ipo-tags { display:flex; gap:6px; margin-top:8px; }
+.ipo-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; text-align:center; min-width:280px; }
+.ipo-stat-label { font-size:10px; color:var(--text-muted); margin-bottom:3px; }
+.ipo-stat-val { font-size:14px; font-weight:700; color:var(--text); font-family:'JetBrains Mono',monospace; }
+.apply-btn { padding:10px 20px; background:var(--groww); color:#fff; border:none; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.15s; flex-shrink:0; }
+.apply-btn:hover { background:var(--groww-dark); }
+.apply-btn.disabled { background:var(--border); color:var(--text-muted); cursor:default; }
+
+/* Watchlist page */
+.wl-item { display:flex; align-items:center; padding:14px 0; border-bottom:1px solid var(--border2); gap:14px; }
+.wl-item:last-child { border-bottom:none; }
+.wl-logo { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; flex-shrink:0; }
+.wl-name { font-size:13px; font-weight:600; color:var(--text); }
+.wl-exchange { font-size:10px; color:var(--text-muted); font-family:'JetBrains Mono',monospace; }
+.wl-price { font-size:15px; font-weight:700; color:var(--text); font-family:'JetBrains Mono',monospace; }
+.wl-sparkline { flex:1; height:40px; max-width:100px; }
+.buy-btn { padding:7px 18px; background:var(--groww); color:#fff; border:none; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; }
+
+/* Orders */
+.order-row { display:flex; align-items:center; gap:14px; padding:14px 0; border-bottom:1px solid var(--border2); }
+.order-row:last-child { border-bottom:none; }
+.order-type { width:52px; height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+.order-buy { background:var(--green-light); color:var(--green); }
+.order-sell { background:var(--red-light); color:var(--red); }
+.order-info { flex:1; }
+.order-sym { font-size:13px; font-weight:600; color:var(--text); }
+.order-detail { font-size:11px; color:var(--text-muted); margin-top:2px; font-family:'JetBrains Mono',monospace; }
+.order-right { text-align:right; }
+.order-amount { font-size:13px; font-weight:600; color:var(--text); font-family:'JetBrains Mono',monospace; }
+.order-status { font-size:10px; font-weight:600; margin-top:2px; }
+.status-executed { color:var(--green); }
+.status-pending { color:var(--orange); }
+.status-cancelled { color:var(--red); }
+
+/* Chart wrapper */
+.chart-wrap { height:220px; position:relative; }
+.chart-wrap-sm { height:160px; position:relative; }
+
+/* Section heading */
+.section-heading { font-size:18px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.section-sub { font-size:13px; color:var(--text-muted); margin-bottom:20px; }
+
+/* Divider */
+hr { border:none; border-top:1px solid var(--border2); margin:16px 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">G</div>
+      <div class="logo-text">groww</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">
+        <div class="nav-item active" data-page="home"><span class="nav-icon">🏠</span> Home</div>
+        <div class="nav-item" data-page="portfolio"><span class="nav-icon">📊</span> Portfolio</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Invest</div>
+        <div class="nav-item" data-page="stocks"><span class="nav-icon">📈</span> Stocks <span class="nav-badge">NSE</span></div>
+        <div class="nav-item" data-page="mutualfunds"><span class="nav-icon">💼</span> Mutual Funds</div>
+        <div class="nav-item" data-page="ipo"><span class="nav-icon">🚀</span> IPO</div>
+        <div class="nav-item" data-page="watchlist"><span class="nav-icon">⭐</span> Watchlist</div>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">Account</div>
+        <div class="nav-item" data-page="orders"><span class="nav-icon">📋</span> Orders</div>
+        <div class="nav-item" data-page="reports"><span class="nav-icon">📄</span> Reports</div>
+        <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span> Settings</div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="profile-card">
+        <div class="profile-avatar">AR</div>
+        <div>
+          <div class="profile-name">Arjun Reddy</div>
+          <div class="profile-pan">PAN: ABCPR1234X</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search stocks, mutual funds, ETFs...">
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn btn-outline">Add Money</button>
+        <button class="topbar-btn btn-primary">+ Invest</button>
+        <div class="notif-btn">🔔<div class="notif-dot"></div></div>
+      </div>
+    </div>
+
+    <!-- ══ HOME PAGE ══ -->
+    <div class="page active" id="page-home">
+      <div class="welcome-bar">
+        <div><h2>Good morning, Arjun 👋</h2><p>Here's your investment summary for today</p></div>
+        <div class="market-status"><div class="status-dot"></div>NSE · BSE Open</div>
+      </div>
+
+      <!-- Portfolio summary banner -->
+      <div class="portfolio-summary">
+        <div style="position:relative;z-index:1">
+          <div class="ps-label">Current Portfolio Value</div>
+          <div class="ps-value">₹4,28,312.50</div>
+          <div class="ps-change">Total Returns: <span class="up">+₹58,312.50 (+15.76%)</span> &nbsp;·&nbsp; Today: <span class="up">+₹4,218 (+0.99%)</span></div>
+          <div class="ps-grid">
+            <div><div class="ps-stat-label">Invested</div><div class="ps-stat-val">₹3,70,000</div></div>
+            <div><div class="ps-stat-label">Today's P&L</div><div class="ps-stat-val" style="color:#6effc8">+₹4,218</div></div>
+            <div><div class="ps-stat-label">XIRR</div><div class="ps-stat-val">18.4%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions">
+        <div class="qa-btn" onclick="navigate('stocks')"><div class="qa-icon">📈</div><div class="qa-label">Buy Stocks</div></div>
+        <div class="qa-btn" onclick="navigate('mutualfunds')"><div class="qa-icon">💼</div><div class="qa-label">Start SIP</div></div>
+        <div class="qa-btn" onclick="navigate('ipo')"><div class="qa-icon">🚀</div><div class="qa-label">Apply IPO</div></div>
+        <div class="qa-btn"><div class="qa-icon">💰</div><div class="qa-label">Fixed Deposit</div></div>
+      </div>
+
+      <!-- Index cards -->
+      <div class="indices-row">
+        <div class="index-card">
+          <div class="index-name">NIFTY 50</div>
+          <div class="index-value">22,147.00</div>
+          <div class="index-change up">▲ 184.25 (0.84%)</div>
+          <div class="index-mini-chart"><canvas id="niftyChart"></canvas></div>
+        </div>
+        <div class="index-card">
+          <div class="index-name">SENSEX</div>
+          <div class="index-value">72,641.36</div>
+          <div class="index-change up">▲ 614.28 (0.85%)</div>
+          <div class="index-mini-chart"><canvas id="sensexChart"></canvas></div>
+        </div>
+        <div class="index-card">
+          <div class="index-name">NIFTY BANK</div>
+          <div class="index-value">47,234.10</div>
+          <div class="index-change down">▼ 122.45 (0.26%)</div>
+          <div class="index-mini-chart"><canvas id="bankniftyChart"></canvas></div>
+        </div>
+        <div class="index-card">
+          <div class="index-name">NIFTY IT</div>
+          <div class="index-value">38,412.80</div>
+          <div class="index-change up">▲ 298.10 (0.78%)</div>
+          <div class="index-mini-chart"><canvas id="niftyitChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- Holdings snapshot -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Your Holdings</div><div class="card-sub">Stocks · 8 companies</div></div>
+            <span class="view-all" onclick="navigate('portfolio')">View All →</span>
+          </div>
+          <div class="holding-row">
+            <div class="holding-logo" style="background:#fff0e6;color:#f57c00">RL</div>
+            <div class="holding-info"><div class="holding-name">Reliance Industries</div><div class="holding-qty">12 shares · NSE</div></div>
+            <div class="holding-right"><div class="holding-value">₹36,288</div><div class="holding-pnl up">+₹2,880 (8.6%)</div></div>
+          </div>
+          <div class="holding-row">
+            <div class="holding-logo" style="background:#e8f5e9;color:#2e7d32">IF</div>
+            <div class="holding-info"><div class="holding-name">Infosys Ltd.</div><div class="holding-qty">25 shares · NSE</div></div>
+            <div class="holding-right"><div class="holding-value">₹37,125</div><div class="holding-pnl up">+₹3,125 (9.2%)</div></div>
+          </div>
+          <div class="holding-row">
+            <div class="holding-logo" style="background:#e3f2fd;color:#1565c0">HD</div>
+            <div class="holding-info"><div class="holding-name">HDFC Bank</div><div class="holding-qty">30 shares · NSE</div></div>
+            <div class="holding-right"><div class="holding-value">₹44,280</div><div class="holding-pnl down">-₹720 (1.6%)</div></div>
+          </div>
+          <div class="holding-row">
+            <div class="holding-logo" style="background:#fce4ec;color:#c62828">TT</div>
+            <div class="holding-info"><div class="holding-name">Tata Consultancy</div><div class="holding-qty">10 shares · NSE</div></div>
+            <div class="holding-right"><div class="holding-value">₹41,250</div><div class="holding-pnl up">+₹1,250 (3.1%)</div></div>
+          </div>
+          <div class="holding-row">
+            <div class="holding-logo" style="background:#f3e5f5;color:#6a1b9a">WT</div>
+            <div class="holding-info"><div class="holding-name">Wipro Ltd.</div><div class="holding-qty">40 shares · NSE</div></div>
+            <div class="holding-right"><div class="holding-value">₹19,920</div><div class="holding-pnl down">-₹480 (2.4%)</div></div>
+          </div>
+        </div>
+
+        <!-- Active SIPs -->
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">Active SIPs</div><div class="card-sub">Monthly · ₹15,000 total</div></div>
+            <span class="view-all" onclick="navigate('mutualfunds')">View All →</span>
+          </div>
+          <div class="mf-row">
+            <div class="mf-icon" style="background:#e8f5e9">🏆</div>
+            <div style="flex:1"><div class="mf-name">Mirae Asset Large Cap Fund</div><div class="mf-cat">Large Cap · Direct Growth</div></div>
+            <div class="mf-returns"><div class="mf-return-val">+22.4%</div><div class="mf-return-label">3Y CAGR</div></div>
+          </div>
+          <div class="mf-row">
+            <div class="mf-icon" style="background:#e3f2fd">💹</div>
+            <div style="flex:1"><div class="mf-name">Parag Parikh Flexi Cap Fund</div><div class="mf-cat">Flexi Cap · Direct Growth</div></div>
+            <div class="mf-returns"><div class="mf-return-val">+28.1%</div><div class="mf-return-label">3Y CAGR</div></div>
+          </div>
+          <div class="mf-row">
+            <div class="mf-icon" style="background:#fff8e1">⚡</div>
+            <div style="flex:1"><div class="mf-name">Nippon India Small Cap</div><div class="mf-cat">Small Cap · Direct Growth</div></div>
+            <div class="mf-returns"><div class="mf-return-val">+38.6%</div><div class="mf-return-label">3Y CAGR</div></div>
+          </div>
+          <hr>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:4px">
+            <div style="font-size:12px;color:var(--text-muted)">Next SIP: <strong style="color:var(--text)">15th March</strong></div>
+            <button onclick="navigate('mutualfunds')" style="padding:7px 14px;background:var(--groww);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">+ New SIP</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PORTFOLIO PAGE ══ -->
+    <div class="page" id="page-portfolio">
+      <div class="section-heading">My Portfolio</div>
+      <div class="section-sub">All your investments in one place</div>
+
+      <div class="portfolio-summary" style="margin-bottom:20px">
+        <div style="position:relative;z-index:1">
+          <div class="ps-label">Total Portfolio Value</div>
+          <div class="ps-value">₹4,28,312.50</div>
+          <div class="ps-change">Invested: ₹3,70,000 &nbsp;·&nbsp; Returns: <span class="up">+₹58,312.50 (+15.76%)</span></div>
+          <div class="ps-grid">
+            <div><div class="ps-stat-label">Stocks Value</div><div class="ps-stat-val">₹2,48,312</div></div>
+            <div><div class="ps-stat-label">MF Value</div><div class="ps-stat-val">₹1,80,000</div></div>
+            <div><div class="ps-stat-label">XIRR</div><div class="ps-stat-val">18.4%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Stock Holdings</div><div class="card-sub">8 companies</div></div><span class="pill pill-green">+12.4%</span></div>
+          <table class="stock-table">
+            <thead><tr><th>Company</th><th>Qty</th><th>Avg Cost</th><th>LTP</th><th>Current Val</th><th>P&L</th></tr></thead>
+            <tbody>
+              <tr><td><div class="stock-sym">RELIANCE</div><div class="stock-name-sm">Reliance Industries</div></td><td class="mono">12</td><td class="mono">₹2,784</td><td class="mono">₹3,024</td><td class="mono">₹36,288</td><td class="chg-up">+₹2,880</td></tr>
+              <tr><td><div class="stock-sym">INFY</div><div class="stock-name-sm">Infosys Ltd.</div></td><td class="mono">25</td><td class="mono">₹1,360</td><td class="mono">₹1,485</td><td class="mono">₹37,125</td><td class="chg-up">+₹3,125</td></tr>
+              <tr><td><div class="stock-sym">HDFCBANK</div><div class="stock-name-sm">HDFC Bank Ltd.</div></td><td class="mono">30</td><td class="mono">₹1,500</td><td class="mono">₹1,476</td><td class="mono">₹44,280</td><td class="chg-down">-₹720</td></tr>
+              <tr><td><div class="stock-sym">TCS</div><div class="stock-name-sm">Tata Consultancy</div></td><td class="mono">10</td><td class="mono">₹4,000</td><td class="mono">₹4,125</td><td class="mono">₹41,250</td><td class="chg-up">+₹1,250</td></tr>
+              <tr><td><div class="stock-sym">WIPRO</div><div class="stock-name-sm">Wipro Ltd.</div></td><td class="mono">40</td><td class="mono">₹510</td><td class="mono">₹498</td><td class="mono">₹19,920</td><td class="chg-down">-₹480</td></tr>
+              <tr><td><div class="stock-sym">BAJFINANCE</div><div class="stock-name-sm">Bajaj Finance</div></td><td class="mono">5</td><td class="mono">₹6,800</td><td class="mono">₹7,240</td><td class="mono">₹36,200</td><td class="chg-up">+₹2,200</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-header"><div class="card-title">Allocation</div></div>
+            <div style="height:200px;position:relative"><canvas id="portfolioPie"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Performance</div></div>
+            <div class="chart-wrap-sm"><canvas id="portfolioPerf"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ STOCKS PAGE ══ -->
+    <div class="page" id="page-stocks">
+      <div class="section-heading">Stocks</div>
+      <div class="section-sub">NSE & BSE — Invest in India's top companies</div>
+
+      <div class="stocks-filter">
+        <button class="filter-btn active">All</button>
+        <button class="filter-btn">Large Cap</button>
+        <button class="filter-btn">Mid Cap</button>
+        <button class="filter-btn">Small Cap</button>
+        <button class="filter-btn">IT</button>
+        <button class="filter-btn">Banking</button>
+        <button class="filter-btn">FMCG</button>
+        <button class="filter-btn">Auto</button>
+        <button class="filter-btn">Pharma</button>
+      </div>
+
+      <div class="two-col" style="margin-bottom:16px">
+        <div class="card"><div class="card-header"><div><div class="card-title">Top Gainers</div><div class="card-sub">NSE · Today</div></div></div>
+          <table class="stock-table">
+            <thead><tr><th>Stock</th><th>Price</th><th>Change</th><th>Volume</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><div class="stock-sym">ADANIENT</div><div class="stock-name-sm">Adani Enterprises</div></td><td class="mono">₹3,248</td><td class="chg-up">▲ 4.82%</td><td class="mono" style="font-size:11px;color:var(--text-muted)">42.1L</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">TATAMOTORS</div><div class="stock-name-sm">Tata Motors</div></td><td class="mono">₹978</td><td class="chg-up">▲ 3.41%</td><td class="mono" style="font-size:11px;color:var(--text-muted)">78.4L</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">SUNPHARMA</div><div class="stock-name-sm">Sun Pharmaceutical</div></td><td class="mono">₹1,624</td><td class="chg-up">▲ 2.91%</td><td class="mono" style="font-size:11px;color:var(--text-muted)">18.7L</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">MARUTI</div><div class="stock-name-sm">Maruti Suzuki India</div></td><td class="mono">₹12,480</td><td class="chg-up">▲ 2.14%</td><td class="mono" style="font-size:11px;color:var(--text-muted)">4.2L</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">LTIM</div><div class="stock-name-sm">LTIMindtree</div></td><td class="mono">₹5,840</td><td class="chg-up">▲ 1.88%</td><td class="mono" style="font-size:11px;color:var(--text-muted)">8.1L</td><td><button class="add-btn">+ Add</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card"><div class="card-header"><div><div class="card-title">Top Losers</div><div class="card-sub">NSE · Today</div></div></div>
+          <table class="stock-table">
+            <thead><tr><th>Stock</th><th>Price</th><th>Change</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><div class="stock-sym">ONGC</div><div class="stock-name-sm">Oil & Natural Gas</div></td><td class="mono">₹261</td><td class="chg-down">▼ 2.14%</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">COALINDIA</div><div class="stock-name-sm">Coal India Ltd.</div></td><td class="mono">₹482</td><td class="chg-down">▼ 1.84%</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">HDFCBANK</div><div class="stock-name-sm">HDFC Bank Ltd.</div></td><td class="mono">₹1,476</td><td class="chg-down">▼ 1.62%</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">WIPRO</div><div class="stock-name-sm">Wipro Ltd.</div></td><td class="mono">₹498</td><td class="chg-down">▼ 1.18%</td><td><button class="add-btn">+ Add</button></td></tr>
+              <tr><td><div class="stock-sym">BAJAJFINSV</div><div class="stock-name-sm">Bajaj Finserv</div></td><td class="mono">₹1,624</td><td class="chg-down">▼ 0.94%</td><td><button class="add-btn">+ Add</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><div class="card-title">All Stocks</div><div class="card-sub">NIFTY 50 constituents</div></div></div>
+        <table class="stock-table">
+          <thead><tr><th>Company</th><th>Price</th><th>1D Change</th><th>52W High</th><th>52W Low</th><th>Mkt Cap</th><th>P/E</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><div class="stock-sym">RELIANCE</div><div class="stock-name-sm">Reliance Industries</div></td><td class="mono">₹3,024</td><td class="chg-up">▲ 1.24%</td><td class="mono" style="font-size:11px">₹3,218</td><td class="mono" style="font-size:11px">₹2,220</td><td class="mono" style="font-size:11px">₹20.4L Cr</td><td class="mono" style="font-size:11px">28.4</td><td><button class="add-btn">Buy</button></td></tr>
+            <tr><td><div class="stock-sym">TCS</div><div class="stock-name-sm">Tata Consultancy</div></td><td class="mono">₹4,125</td><td class="chg-up">▲ 0.84%</td><td class="mono" style="font-size:11px">₹4,592</td><td class="mono" style="font-size:11px">₹3,311</td><td class="mono" style="font-size:11px">₹14.9L Cr</td><td class="mono" style="font-size:11px">32.1</td><td><button class="add-btn">Buy</button></td></tr>
+            <tr><td><div class="stock-sym">INFY</div><div class="stock-name-sm">Infosys Ltd.</div></td><td class="mono">₹1,485</td><td class="chg-up">▲ 0.68%</td><td class="mono" style="font-size:11px">₹1,841</td><td class="mono" style="font-size:11px">₹1,310</td><td class="mono" style="font-size:11px">₹6.2L Cr</td><td class="mono" style="font-size:11px">24.8</td><td><button class="add-btn">Buy</button></td></tr>
+            <tr><td><div class="stock-sym">HDFCBANK</div><div class="stock-name-sm">HDFC Bank Ltd.</div></td><td class="mono">₹1,476</td><td class="chg-down">▼ 1.62%</td><td class="mono" style="font-size:11px">₹1,794</td><td class="mono" style="font-size:11px">₹1,363</td><td class="mono" style="font-size:11px">₹11.2L Cr</td><td class="mono" style="font-size:11px">18.2</td><td><button class="add-btn">Buy</button></td></tr>
+            <tr><td><div class="stock-sym">ICICIBANK</div><div class="stock-name-sm">ICICI Bank Ltd.</div></td><td class="mono">₹1,084</td><td class="chg-up">▲ 0.42%</td><td class="mono" style="font-size:11px">₹1,196</td><td class="mono" style="font-size:11px">₹878</td><td class="mono" style="font-size:11px">₹7.6L Cr</td><td class="mono" style="font-size:11px">19.4</td><td><button class="add-btn">Buy</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ MUTUAL FUNDS PAGE ══ -->
+    <div class="page" id="page-mutualfunds">
+      <div class="section-heading">Mutual Funds</div>
+      <div class="section-sub">Start SIP from ₹100 · Zero commission · Direct plans</div>
+
+      <div class="sip-calc">
+        <h3>🧮 SIP Calculator</h3>
+        <p>Estimate your wealth creation with systematic investment</p>
+        <div class="sip-row">
+          <div class="sip-field"><label>Monthly SIP (₹)</label><input type="number" id="sipAmt" value="5000" oninput="calcSIP()"></div>
+          <div class="sip-field"><label>Duration (Years)</label><input type="number" id="sipYrs" value="10" oninput="calcSIP()"></div>
+          <div class="sip-field"><label>Expected Return (%)</label><input type="number" id="sipRet" value="12" oninput="calcSIP()"></div>
+          <div class="sip-field"><label>Step-up (%/yr)</label><input type="number" id="sipStep" value="10" oninput="calcSIP()"></div>
+        </div>
+        <div class="sip-result">
+          <div class="sip-res-item"><label>Invested</label><div class="val" id="sipInvested">₹6.00L</div></div>
+          <div class="sip-res-item"><label>Est. Returns</label><div class="val" id="sipReturns">₹5.16L</div></div>
+          <div class="sip-res-item"><label>Total Value</label><div class="val" id="sipTotal">₹11.16L</div></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px"><div class="card-title" style="margin-bottom:12px">Top Performing Funds</div></div>
+      <div class="mf-card-grid">
+        <div class="mf-big-card">
+          <div class="mf-badge pill-green">Equity · Large Cap</div>
+          <div class="mf-big-name">Mirae Asset Large Cap Fund — Direct Growth</div>
+          <div class="mf-big-house">Mirae Asset Mutual Fund</div>
+          <div class="mf-return-row">
+            <div class="mf-ret-item"><div class="mf-ret-pct">+18.4%</div><div class="mf-ret-period">1Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+22.1%</div><div class="mf-ret-period">3Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+16.8%</div><div class="mf-ret-period">5Y</div></div>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:40%;background:var(--orange)"></div></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Moderate Risk · NAV ₹108.42</div>
+        </div>
+        <div class="mf-big-card">
+          <div class="mf-badge pill-blue">Equity · Flexi Cap</div>
+          <div class="mf-big-name">Parag Parikh Flexi Cap Fund — Direct Growth</div>
+          <div class="mf-big-house">PPFAS Mutual Fund</div>
+          <div class="mf-return-row">
+            <div class="mf-ret-item"><div class="mf-ret-pct">+24.8%</div><div class="mf-ret-period">1Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+28.1%</div><div class="mf-ret-period">3Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+21.4%</div><div class="mf-ret-period">5Y</div></div>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:50%;background:var(--orange)"></div></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Moderate–High Risk · NAV ₹84.18</div>
+        </div>
+        <div class="mf-big-card">
+          <div class="mf-badge pill-orange">Equity · Small Cap</div>
+          <div class="mf-big-name">Nippon India Small Cap Fund — Direct Growth</div>
+          <div class="mf-big-house">Nippon India Mutual Fund</div>
+          <div class="mf-return-row">
+            <div class="mf-ret-item"><div class="mf-ret-pct">+42.1%</div><div class="mf-ret-period">1Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+38.6%</div><div class="mf-ret-period">3Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+28.2%</div><div class="mf-ret-period">5Y</div></div>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:80%;background:var(--red)"></div></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Very High Risk · NAV ₹148.22</div>
+        </div>
+        <div class="mf-big-card">
+          <div class="mf-badge" style="background:#e8f5e9;color:#2e7d32">Hybrid · Balanced</div>
+          <div class="mf-big-name">ICICI Pru Balanced Advantage — Direct Growth</div>
+          <div class="mf-big-house">ICICI Prudential MF</div>
+          <div class="mf-return-row">
+            <div class="mf-ret-item"><div class="mf-ret-pct">+14.2%</div><div class="mf-ret-period">1Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+16.8%</div><div class="mf-ret-period">3Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+13.4%</div><div class="mf-ret-period">5Y</div></div>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:35%;background:var(--green)"></div></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Low–Moderate Risk · NAV ₹68.40</div>
+        </div>
+        <div class="mf-big-card">
+          <div class="mf-badge" style="background:#f3e5f5;color:#6a1b9a">Debt · Short Term</div>
+          <div class="mf-big-name">HDFC Short Term Debt Fund — Direct Growth</div>
+          <div class="mf-big-house">HDFC Mutual Fund</div>
+          <div class="mf-return-row">
+            <div class="mf-ret-item"><div class="mf-ret-pct">+7.8%</div><div class="mf-ret-period">1Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+6.4%</div><div class="mf-ret-period">3Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+7.1%</div><div class="mf-ret-period">5Y</div></div>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:20%;background:var(--green)"></div></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Low Risk · NAV ₹26.18</div>
+        </div>
+        <div class="mf-big-card">
+          <div class="mf-badge" style="background:#e3f2fd;color:#1565c0">Index · Nifty 50</div>
+          <div class="mf-big-name">UTI Nifty 50 Index Fund — Direct Growth</div>
+          <div class="mf-big-house">UTI Mutual Fund</div>
+          <div class="mf-return-row">
+            <div class="mf-ret-item"><div class="mf-ret-pct">+16.8%</div><div class="mf-ret-period">1Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+18.2%</div><div class="mf-ret-period">3Y</div></div>
+            <div class="mf-divider"></div>
+            <div class="mf-ret-item"><div class="mf-ret-pct">+14.9%</div><div class="mf-ret-period">5Y</div></div>
+          </div>
+          <div class="risk-bar"><div class="risk-fill" style="width:45%;background:var(--orange)"></div></div>
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">Moderate Risk · NAV ₹148.88</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ IPO PAGE ══ -->
+    <div class="page" id="page-ipo">
+      <div class="section-heading">IPO</div>
+      <div class="section-sub">Apply for upcoming and ongoing IPOs</div>
+
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px">🟢 Open for Subscription</div>
+      <div class="ipo-card">
+        <div class="ipo-logo" style="background:linear-gradient(135deg,#ff6b35,#f7c59f)">Ola</div>
+        <div class="ipo-info">
+          <div class="ipo-name">Ola Electric Mobility Ltd.</div>
+          <div class="ipo-dates">Open: Mar 11 – Mar 14, 2026 &nbsp;·&nbsp; Allotment: Mar 18</div>
+          <div class="ipo-tags"><span class="pill pill-green">Open</span><span class="pill pill-blue">Mainboard</span><span class="pill pill-orange">EV Sector</span></div>
+        </div>
+        <div class="ipo-stats">
+          <div><div class="ipo-stat-label">Price Band</div><div class="ipo-stat-val">₹72–76</div></div>
+          <div><div class="ipo-stat-label">Lot Size</div><div class="ipo-stat-val">195</div></div>
+          <div><div class="ipo-stat-label">GMP</div><div class="ipo-stat-val" style="color:var(--green)">+₹42</div></div>
+        </div>
+        <button class="apply-btn">Apply Now</button>
+      </div>
+
+      <div class="ipo-card">
+        <div class="ipo-logo" style="background:linear-gradient(135deg,#4361ee,#7209b7)">ZP</div>
+        <div class="ipo-info">
+          <div class="ipo-name">Zepto Technologies Pvt. Ltd.</div>
+          <div class="ipo-dates">Open: Mar 12 – Mar 14, 2026 &nbsp;·&nbsp; Allotment: Mar 19</div>
+          <div class="ipo-tags"><span class="pill pill-green">Open</span><span class="pill pill-blue">Mainboard</span><span class="pill pill-orange">Quick Commerce</span></div>
+        </div>
+        <div class="ipo-stats">
+          <div><div class="ipo-stat-label">Price Band</div><div class="ipo-stat-val">₹220–230</div></div>
+          <div><div class="ipo-stat-label">Lot Size</div><div class="ipo-stat-val">65</div></div>
+          <div><div class="ipo-stat-label">GMP</div><div class="ipo-stat-val" style="color:var(--green)">+₹88</div></div>
+        </div>
+        <button class="apply-btn">Apply Now</button>
+      </div>
+
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin:20px 0 12px">⏳ Upcoming IPOs</div>
+      <div class="ipo-card">
+        <div class="ipo-logo" style="background:linear-gradient(135deg,#2ecc71,#27ae60)">PH</div>
+        <div class="ipo-info">
+          <div class="ipo-name">PharmEasy Parent Entity Ltd.</div>
+          <div class="ipo-dates">Open: Mar 20 – Mar 22, 2026 &nbsp;·&nbsp; Allotment: Mar 26</div>
+          <div class="ipo-tags"><span class="pill pill-orange">Upcoming</span><span class="pill pill-blue">Mainboard</span><span class="pill" style="background:#f3e5f5;color:#6a1b9a">Healthtech</span></div>
+        </div>
+        <div class="ipo-stats">
+          <div><div class="ipo-stat-label">Price Band</div><div class="ipo-stat-val">₹108–114</div></div>
+          <div><div class="ipo-stat-label">Lot Size</div><div class="ipo-stat-val">130</div></div>
+          <div><div class="ipo-stat-label">GMP</div><div class="ipo-stat-val" style="color:var(--text-muted)">TBD</div></div>
+        </div>
+        <button class="apply-btn disabled" disabled>Notify Me</button>
+      </div>
+
+      <div style="font-size:13px;font-weight:700;color:var(--text);margin:20px 0 12px">✅ Recently Listed</div>
+      <div class="ipo-card">
+        <div class="ipo-logo" style="background:linear-gradient(135deg,#e74c3c,#c0392b)">JY</div>
+        <div class="ipo-info">
+          <div class="ipo-name">Jyoti CNC Automation Ltd.</div>
+          <div class="ipo-dates">Listed: Jan 16, 2026 &nbsp;·&nbsp; Issue Price: ₹315</div>
+          <div class="ipo-tags"><span class="pill pill-green">Listed</span><span class="pill pill-blue">SME</span></div>
+        </div>
+        <div class="ipo-stats">
+          <div><div class="ipo-stat-label">Issue Price</div><div class="ipo-stat-val">₹315</div></div>
+          <div><div class="ipo-stat-label">CMP</div><div class="ipo-stat-val">₹428</div></div>
+          <div><div class="ipo-stat-label">Listing Gain</div><div class="ipo-stat-val" style="color:var(--green)">+35.9%</div></div>
+        </div>
+        <button class="apply-btn disabled" disabled>Closed</button>
+      </div>
+    </div>
+
+    <!-- ══ WATCHLIST PAGE ══ -->
+    <div class="page" id="page-watchlist">
+      <div class="section-heading">Watchlist</div>
+      <div class="section-sub">Track stocks you're interested in</div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">My Watchlist</div><div class="card-sub">12 stocks</div></div><span class="view-all">+ Add Stock</span></div>
+          <div class="wl-item"><div class="wl-logo" style="background:#fff0e6;color:#e65100">RE</div><div style="flex:1"><div class="wl-name">Reliance Industries</div><div class="wl-exchange">NSE · RELIANCE</div></div><canvas class="wl-sparkline" id="wl1"></canvas><div style="text-align:right;min-width:100px"><div class="wl-price">₹3,024</div><div class="chg-up" style="font-size:12px">▲ 1.24%</div></div><button class="buy-btn">Buy</button></div>
+          <div class="wl-item"><div class="wl-logo" style="background:#e8f5e9;color:#2e7d32">IN</div><div style="flex:1"><div class="wl-name">Infosys Ltd.</div><div class="wl-exchange">NSE · INFY</div></div><canvas class="wl-sparkline" id="wl2"></canvas><div style="text-align:right;min-width:100px"><div class="wl-price">₹1,485</div><div class="chg-up" style="font-size:12px">▲ 0.68%</div></div><button class="buy-btn">Buy</button></div>
+          <div class="wl-item"><div class="wl-logo" style="background:#fce4ec;color:#c62828">TC</div><div style="flex:1"><div class="wl-name">TCS</div><div class="wl-exchange">NSE · TCS</div></div><canvas class="wl-sparkline" id="wl3"></canvas><div style="text-align:right;min-width:100px"><div class="wl-price">₹4,125</div><div class="chg-up" style="font-size:12px">▲ 0.84%</div></div><button class="buy-btn">Buy</button></div>
+          <div class="wl-item"><div class="wl-logo" style="background:#e3f2fd;color:#1565c0">HD</div><div style="flex:1"><div class="wl-name">HDFC Bank</div><div class="wl-exchange">NSE · HDFCBANK</div></div><canvas class="wl-sparkline" id="wl4"></canvas><div style="text-align:right;min-width:100px"><div class="wl-price">₹1,476</div><div class="chg-down" style="font-size:12px">▼ 1.62%</div></div><button class="buy-btn">Buy</button></div>
+          <div class="wl-item"><div class="wl-logo" style="background:#f3e5f5;color:#6a1b9a">BJ</div><div style="flex:1"><div class="wl-name">Bajaj Finance</div><div class="wl-exchange">NSE · BAJFINANCE</div></div><canvas class="wl-sparkline" id="wl5"></canvas><div style="text-align:right;min-width:100px"><div class="wl-price">₹7,240</div><div class="chg-up" style="font-size:12px">▲ 2.18%</div></div><button class="buy-btn">Buy</button></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Sector Heatmap</div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="padding:16px;border-radius:10px;background:#e8f5e9;cursor:pointer"><div style="font-size:11px;font-weight:600;color:#2e7d32">IT / Tech</div><div style="font-size:20px;font-weight:700;color:#2e7d32;font-family:'JetBrains Mono',monospace">+1.84%</div></div>
+            <div style="padding:16px;border-radius:10px;background:#fff0e6;cursor:pointer"><div style="font-size:11px;font-weight:600;color:#e65100">Auto</div><div style="font-size:20px;font-weight:700;color:#e65100;font-family:'JetBrains Mono',monospace">+2.41%</div></div>
+            <div style="padding:16px;border-radius:10px;background:#fde8e8;cursor:pointer"><div style="font-size:11px;font-weight:600;color:#c62828">Banking</div><div style="font-size:20px;font-weight:700;color:#c62828;font-family:'JetBrains Mono',monospace">-0.84%</div></div>
+            <div style="padding:16px;border-radius:10px;background:#e8f5e9;cursor:pointer"><div style="font-size:11px;font-weight:600;color:#2e7d32">Pharma</div><div style="font-size:20px;font-weight:700;color:#2e7d32;font-family:'JetBrains Mono',monospace">+1.12%</div></div>
+            <div style="padding:16px;border-radius:10px;background:#fde8e8;cursor:pointer"><div style="font-size:11px;font-weight:600;color:#c62828">PSU / Oil</div><div style="font-size:20px;font-weight:700;color:#c62828;font-family:'JetBrains Mono',monospace">-1.84%</div></div>
+            <div style="padding:16px;border-radius:10px;background:#e8f5e9;cursor:pointer"><div style="font-size:11px;font-weight:600;color:#2e7d32">FMCG</div><div style="font-size:20px;font-weight:700;color:#2e7d32;font-family:'JetBrains Mono',monospace">+0.44%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ ORDERS PAGE ══ -->
+    <div class="page" id="page-orders">
+      <div class="section-heading">Orders</div>
+      <div class="section-sub">All your trade orders</div>
+      <div class="stocks-filter">
+        <button class="filter-btn active">All</button>
+        <button class="filter-btn">Executed</button>
+        <button class="filter-btn">Pending</button>
+        <button class="filter-btn">Cancelled</button>
+      </div>
+      <div class="card">
+        <div class="order-row"><div class="order-type order-buy">BUY</div><div class="order-info"><div class="order-sym">RELIANCE</div><div class="order-detail">2 shares @ ₹3,024 · NSE · CNC</div></div><div style="font-size:11px;color:var(--text-muted);margin-right:16px">Mar 13, 10:24 AM</div><div class="order-right"><div class="order-amount">₹6,048</div><div class="order-status status-executed">✓ Executed</div></div></div>
+        <div class="order-row"><div class="order-type order-buy">BUY</div><div class="order-info"><div class="order-sym">BAJFINANCE</div><div class="order-detail">1 share @ ₹7,240 · NSE · CNC</div></div><div style="font-size:11px;color:var(--text-muted);margin-right:16px">Mar 13, 10:18 AM</div><div class="order-right"><div class="order-amount">₹7,240</div><div class="order-status status-executed">✓ Executed</div></div></div>
+        <div class="order-row"><div class="order-type order-sell">SELL</div><div class="order-info"><div class="order-sym">WIPRO</div><div class="order-detail">10 shares @ ₹510 · NSE · CNC</div></div><div style="font-size:11px;color:var(--text-muted);margin-right:16px">Mar 12, 3:12 PM</div><div class="order-right"><div class="order-amount">₹5,100</div><div class="order-status status-executed">✓ Executed</div></div></div>
+        <div class="order-row"><div class="order-type order-buy">BUY</div><div class="order-info"><div class="order-sym">INFY</div><div class="order-detail">5 shares @ ₹1,520 · NSE · Limit</div></div><div style="font-size:11px;color:var(--text-muted);margin-right:16px">Mar 12, 9:48 AM</div><div class="order-right"><div class="order-amount">₹7,600</div><div class="order-status status-pending">⏳ Pending</div></div></div>
+        <div class="order-row"><div class="order-type order-sell">SELL</div><div class="order-info"><div class="order-sym">TCS</div><div class="order-detail">2 shares @ ₹4,200 · NSE · Limit</div></div><div style="font-size:11px;color:var(--text-muted);margin-right:16px">Mar 11, 2:30 PM</div><div class="order-right"><div class="order-amount">₹8,400</div><div class="order-status status-cancelled">✕ Cancelled</div></div></div>
+        <div class="order-row"><div class="order-type order-buy">BUY</div><div class="order-info"><div class="order-sym">HDFCBANK</div><div class="order-detail">5 shares @ ₹1,490 · NSE · CNC</div></div><div style="font-size:11px;color:var(--text-muted);margin-right:16px">Mar 10, 11:20 AM</div><div class="order-right"><div class="order-amount">₹7,450</div><div class="order-status status-executed">✓ Executed</div></div></div>
+      </div>
+    </div>
+
+    <!-- ══ REPORTS PAGE ══ -->
+    <div class="page" id="page-reports">
+      <div class="section-heading">Reports</div>
+      <div class="section-sub">P&L, tax statements and transaction history</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div class="card-header"><div class="card-title">P&L Summary</div><div class="card-sub">FY 2025–26</div></div>
+          <div class="metric-list">
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><span style="color:var(--text-muted);font-size:13px">Short-Term Gains</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);font-weight:600">+₹14,218</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><span style="color:var(--text-muted);font-size:13px">Long-Term Gains</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--green);font-weight:600">+₹28,480</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><span style="color:var(--text-muted);font-size:13px">STCG Tax (15%)</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--red);font-weight:600">₹2,133</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><span style="color:var(--text-muted);font-size:13px">LTCG Tax (10%)</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--red);font-weight:600">₹1,848</span></div>
+            <div style="display:flex;justify-content:space-between;padding:14px 0"><span style="font-size:13px;font-weight:700;color:var(--text)">Net Gain</span><span style="font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--groww);font-weight:700">+₹38,717</span></div>
+          </div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">Downloads</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg);border-radius:10px"><div><div style="font-size:13px;font-weight:600;color:var(--text)">Capital Gains Statement</div><div style="font-size:11px;color:var(--text-muted)">FY 2025–26 · PDF</div></div><button style="padding:7px 16px;background:var(--groww);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">Download</button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg);border-radius:10px"><div><div style="font-size:13px;font-weight:600;color:var(--text)">Tax P&L Report</div><div style="font-size:11px;color:var(--text-muted)">FY 2025–26 · Excel</div></div><button style="padding:7px 16px;background:var(--groww);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">Download</button></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--bg);border-radius:10px"><div><div style="font-size:13px;font-weight:600;color:var(--text)">Contract Notes</div><div style="font-size:11px;color:var(--text-muted)">All trades · PDF</div></div><button style="padding:7px 16px;background:var(--groww);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">Download</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS PAGE ══ -->
+    <div class="page" id="page-settings">
+      <div class="section-heading">Settings</div>
+      <div class="section-sub">Account & preferences</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div class="card-header"><div class="card-title">Profile</div></div>
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><div><div style="font-size:13px;color:var(--text)">Full Name</div><div style="font-size:11px;color:var(--text-muted)">Arjun Reddy</div></div><span class="pill pill-blue" style="cursor:pointer">Edit</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><div><div style="font-size:13px;color:var(--text)">Mobile Number</div><div style="font-size:11px;color:var(--text-muted)">+91 98765 43210</div></div><span class="pill pill-blue" style="cursor:pointer">Edit</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border2)"><div><div style="font-size:13px;color:var(--text)">PAN Card</div><div style="font-size:11px;color:var(--text-muted)">ABCPR1234X · Verified</div></div><span class="pill pill-green">✓ KYC Done</span></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0"><div><div style="font-size:13px;color:var(--text)">Bank Account</div><div style="font-size:11px;color:var(--text-muted)">HDFC Bank · ****4821</div></div><span class="pill pill-green">Primary</span></div>
+          </div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">Notifications</div></div>
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border2)"><div><div style="font-size:13px;color:var(--text)">Price Alerts</div><div style="font-size:11px;color:var(--text-muted)">When stock hits target price</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border2)"><div><div style="font-size:13px;color:var(--text)">SIP Reminders</div><div style="font-size:11px;color:var(--text-muted)">3 days before SIP date</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border2)"><div><div style="font-size:13px;color:var(--text)">Order Updates</div><div style="font-size:11px;color:var(--text-muted)">Buy/sell execution alerts</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0"><div><div style="font-size:13px;color:var(--text)">Market News</div><div style="font-size:11px;color:var(--text-muted)">Daily market digest</div></div><div class="tog" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div>
+
+<style>
+.tog{width:38px;height:20px;border-radius:10px;background:var(--border);position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.tog.on{background:var(--groww);}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+.tog.on::after{transform:translateX(18px);}
+</style>
+
+<script>
+// ═══ NAVIGATION ═══
+function navigate(page) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page)?.classList.add('active');
+  if (page === 'portfolio' && !window.portfolioChartsInited) initPortfolioCharts();
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.page));
+});
+
+// Filter buttons toggle
+document.querySelectorAll('.stocks-filter').forEach(group => {
+  group.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      group.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+});
+
+// ═══ MINI INDEX CHARTS ═══
+function miniChart(id, data, color, up) {
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type:'line',
+    data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:color,borderWidth:1.5,fill:true,backgroundColor:up?`rgba(0,179,134,0.1)`:`rgba(231,76,60,0.1)`,tension:0.4,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:800}}
+  });
+}
+miniChart('niftyChart',[21800,21920,22010,21880,22050,22100,22147],'#00b386',true);
+miniChart('sensexChart',[71800,72100,72400,72200,72500,72600,72641],'#00b386',true);
+miniChart('bankniftyChart',[47800,47600,47400,47500,47200,47300,47234],'#e74c3c',false);
+miniChart('niftyitChart',[37900,38100,38200,38050,38300,38350,38412],'#00b386',true);
+
+// Watchlist sparklines
+function sparkline(id, data, up) {
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type:'line',
+    data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:up?'#00b386':'#e74c3c',borderWidth:1.5,fill:false,tension:0.4,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}},animation:{duration:600}}
+  });
+}
+sparkline('wl1',[2900,2940,2980,2960,3000,3010,3024],true);
+sparkline('wl2',[1420,1440,1460,1450,1470,1480,1485],true);
+sparkline('wl3',[3980,4020,4060,4040,4080,4110,4125],true);
+sparkline('wl4',[1540,1520,1500,1510,1490,1480,1476],false);
+sparkline('wl5',[6800,6900,7000,6980,7100,7200,7240],true);
+
+// ═══ PORTFOLIO CHARTS ═══
+function initPortfolioCharts() {
+  window.portfolioChartsInited = true;
+  new Chart(document.getElementById('portfolioPie').getContext('2d'), {
+    type:'doughnut',
+    data:{
+      labels:['Reliance','INFY','HDFC Bank','TCS','Wipro','Bajaj Finance','MF'],
+      datasets:[{data:[36288,37125,44280,41250,19920,36200,180000],backgroundColor:['#ff8c42','#4ade80','#3b7de8','#f87171','#a78bfa','#fbbf24','#5367ff'],borderColor:'#fff',borderWidth:3,hoverOffset:6}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{font:{family:'Plus Jakarta Sans',size:10},padding:10,boxWidth:10}},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ₹${ctx.parsed.toLocaleString('en-IN')}`}}}}
+  });
+  new Chart(document.getElementById('portfolioPerf').getContext('2d'), {
+    type:'line',
+    data:{
+      labels:['Oct','Nov','Dec','Jan','Feb','Mar'],
+      datasets:[{label:'Portfolio',data:[370000,382000,394000,406000,418000,428312],borderColor:'#5367ff',backgroundColor:'rgba(83,103,255,0.08)',borderWidth:2,fill:true,tension:0.4,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:'#5367ff'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a2e',borderColor:'#5367ff',borderWidth:1,titleColor:'#a0a8ff',bodyColor:'#e8e8f0',callbacks:{label:ctx=>` ₹${ctx.parsed.y.toLocaleString('en-IN')}`}}},scales:{x:{grid:{display:false},border:{display:false},ticks:{color:'#7a7a8c',font:{family:'Plus Jakarta Sans',size:10}}},y:{grid:{color:'#f0f0f0'},border:{display:false},ticks:{color:'#7a7a8c',font:{family:'JetBrains Mono',size:10},callback:v=>'₹'+(v/100000).toFixed(1)+'L'}}}}
+  });
+}
+
+// ═══ SIP CALCULATOR ═══
+function calcSIP() {
+  const p = parseFloat(document.getElementById('sipAmt').value) || 0;
+  const n = parseFloat(document.getElementById('sipYrs').value) * 12 || 0;
+  const r = (parseFloat(document.getElementById('sipRet').value) || 0) / 100 / 12;
+  const stepup = (parseFloat(document.getElementById('sipStep').value) || 0) / 100;
+
+  let totalInvested = 0, totalValue = 0, monthly = p;
+  for (let y = 0; y < (n/12); y++) {
+    for (let m = 0; m < 12; m++) {
+      totalInvested += monthly;
+      totalValue = (totalValue + monthly) * (1 + r);
+    }
+    monthly *= (1 + stepup);
+  }
+  const fmt = v => '₹' + (v >= 100000 ? (v/100000).toFixed(2)+'L' : (v/1000).toFixed(1)+'K');
+  document.getElementById('sipInvested').textContent = fmt(totalInvested);
+  document.getElementById('sipReturns').textContent = fmt(totalValue - totalInvested);
+  document.getElementById('sipTotal').textContent = fmt(totalValue);
+}
+calcSIP();
+</script>
+</body>
+</html>
